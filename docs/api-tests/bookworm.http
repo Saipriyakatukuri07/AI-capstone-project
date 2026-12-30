@@ -1,0 +1,210 @@
+### Book Worm API - run top to bottom (VS Code REST Client or Insomnia import).
+### Start the backend first: scripts\run-backend.ps1  (base URL below includes the /api/v1 context path)
+
+@host = http://localhost:8080/api/v1
+@email = demo.user@example.com
+@password = Passw0rd!
+
+### 1. Register (201 + token). Re-running returns 409 - then just use Login.
+# @name register
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}", "firstName": "Demo", "lastName": "User", "phone": "9876543210" }
+
+### 2. Login (200 + token)
+# @name login
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+###
+@token = {{login.response.body.token}}
+
+### 3. Wrong password (401 problem+json)
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "wrong-password" }
+
+### 4. Profile
+GET {{host}}/users/me
+Authorization: Bearer {{token}}
+
+### 5. No token on a protected route (401)
+GET {{host}}/cart
+
+### 6. Categories (public)
+GET {{host}}/categories
+
+### 7. Search books (public): text, filters, sort, paging
+GET {{host}}/books?q=minimal&page=0&size=12&sort=price,asc
+
+###
+GET {{host}}/books?language=Hindi&format=PAPERBACK&minPrice=100&maxPrice=300
+
+### 8. Bestsellers, new launches, recommended (needs token)
+GET {{host}}/books/bestsellers?limit=5
+
+###
+GET {{host}}/books/new-launches?limit=5
+
+###
+GET {{host}}/books/recommended
+Authorization: Bearer {{token}}
+
+### 9. Book detail, related, author  (replace 1 with an id from the search results)
+GET {{host}}/books/1
+
+###
+GET {{host}}/books/1/related
+
+###
+GET {{host}}/authors/1
+
+### 10. Invalid sort (400)
+GET {{host}}/books?sort=nonsense,asc
+
+### 11. Reviews
+GET {{host}}/books/1/reviews
+
+###
+POST {{host}}/books/1/reviews
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "rating": 5, "comment": "Simple and inspiring." }
+
+### 12. Review too long (400 with errors[])
+POST {{host}}/books/2/reviews
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "rating": 6, "comment": "" }
+
+### 13. Wishlist and writers
+POST {{host}}/wishlist
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookId": 1 }
+
+###
+GET {{host}}/wishlist
+Authorization: Bearer {{token}}
+
+###
+DELETE {{host}}/wishlist/1
+Authorization: Bearer {{token}}
+
+###
+POST {{host}}/followed-authors
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "authorId": 1 }
+
+###
+GET {{host}}/followed-authors
+Authorization: Bearer {{token}}
+
+###
+DELETE {{host}}/followed-authors/1
+Authorization: Bearer {{token}}
+
+### 14. Cart: add two books, change quantity, apply coupon SAVE100 (min cart 300)
+POST {{host}}/cart/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookId": 1, "quantity": 1 }
+
+###
+POST {{host}}/cart/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookId": 2, "quantity": 1 }
+
+###
+PATCH {{host}}/cart/items/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "quantity": 2 }
+
+###
+POST {{host}}/cart/coupon
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "code": "SAVE100" }
+
+###
+GET {{host}}/cart
+Authorization: Bearer {{token}}
+
+### 15. Address
+# @name address
+POST {{host}}/addresses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "firstName": "Demo", "lastName": "User", "email": "demo.user@example.com", "addressLine": "12 MG Road", "city": "Bengaluru", "state": "Karnataka", "pin": "560001", "country": "India", "phoneCountryCode": "+91", "phoneNumber": "9876543210", "isDefault": true }
+
+###
+@addressId = {{address.response.body.id}}
+
+### 16. Checkout -> order PLACED (201 + Location); cart is emptied
+# @name order
+POST {{host}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "addressId": {{addressId}}, "giftPoints": 0 }
+
+###
+@orderId = {{order.response.body.id}}
+
+### 17. Card ending 0000 is declined (422)
+POST {{host}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "orderId": {{orderId}}, "method": "CREDIT_CARD", "cardNumber": "4111111111110000", "nameOnCard": "Demo User", "cvv": "123", "expiry": "12/2030" }
+
+### 18. Pay (201). Only last 4 digits are kept; gift points are earned.
+POST {{host}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "orderId": {{orderId}}, "method": "CREDIT_CARD", "cardNumber": "4111111111111111", "nameOnCard": "Demo User", "cvv": "123", "expiry": "12/2030" }
+
+###
+GET {{host}}/payments/{{orderId}}
+Authorization: Bearer {{token}}
+
+### 19. Orders, gift points, buy again
+GET {{host}}/orders?page=0&size=10
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/gift-points
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/orders/buy-again
+Authorization: Bearer {{token}}
+
+### 20. Cancel within 48h (200, payment REFUNDED); second cancel -> 409
+POST {{host}}/orders/{{orderId}}/cancel
+Authorization: Bearer {{token}}
+
+###
+POST {{host}}/orders/{{orderId}}/cancel
+Authorization: Bearer {{token}}
