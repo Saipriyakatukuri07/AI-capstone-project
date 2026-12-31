@@ -1,0 +1,26 @@
+{
+  "approval": {
+    "allowed_permissions": ["read", "todo", "skill", "subtask"],
+    "allowedExecutors": [
+      {
+        "toolId": "execute_command",
+        "approvedCommands": [
+          "git status",
+          "git diff",
+          "git log",
+          "git branch",
+          "mvn -v",
+          "java -version",
+          "mvn -f backend/pom.xml test",
+          "mvn -f backend/pom.xml clean verify"
+        ],
+        "deniedCommands": [
+          "git push --force",
+          "git reset --hard",
+          "Remove-Item -Recurse -Force",
+          "DROP DATABASE"
+        ]
+      }
+    ]
+  }
+}
